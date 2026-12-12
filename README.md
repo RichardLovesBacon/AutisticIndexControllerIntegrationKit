@@ -88,6 +88,22 @@ Index controllers, and the Index system button has nothing to open. To get
 around: launch games from the PC, or switch a Frame controller on when you
 need the Frame's menus.
 
+### Game notes
+
+Games tested with Index controllers on a Frame, and anything that needs doing
+differently. Games that use the system button for their menu need another way
+in (see [What works where](#what-works-where)).
+
+| Game | Notes |
+|---|---|
+| VTOL VR | Plays normally. Recentre the seat without the system button: use the recentre option in the cockpit, or the recentre button shown on the back of your hand. The Index hands stay lined up after recentring. |
+
+If a game needs its menu and has no other way in, remap the action in SteamVR:
+**Settings > Controllers > Manage Controller Bindings**, pick the game, then
+**Custom > Edit This Binding** for the Index controller, and add the
+system-button action to another button (e.g. a long press of B or a right
+thumbstick click).
+
 ### Why the Frame's hand tracking is turned off
 
 SteamVR gives games one left-hand and one right-hand device. The Frame's Steam

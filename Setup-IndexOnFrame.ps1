@@ -7,6 +7,9 @@
   - Finds the Steam install and its config\steamvr.vrsettings
   - Backs the file up (timestamped)
   - Sets steamvr.activateMultipleDrivers = true and driver_lighthouse.enable = true
+  - Turns off the Frame's hand tracking in SteamVR (driver_vrlink.enableHandTracking),
+    which otherwise holds the left/right hand roles
+  - Enables Space Calibrator's driver and clears a safe-mode block on it
   - Warns about settings that would stop the Frame being used as the headset
   - Checks for Valve USB devices (Watchman dongles for the controllers)
 
@@ -95,11 +98,23 @@ if ($Revert) {
     Remove-Prop $steamvr 'activateMultipleDrivers'
     Remove-Prop $lighthouse 'enable'
     Write-Ok 'Removed activateMultipleDrivers and driver_lighthouse.enable (SteamVR defaults restored).'
+    if ($json.PSObject.Properties.Name -contains 'driver_vrlink') {
+        Remove-Prop $json.driver_vrlink 'enableHandTracking'
+        Write-Ok 'Removed driver_vrlink.enableHandTracking (Frame hand tracking back to its default, on).'
+    }
 } else {
     Set-Prop $steamvr 'activateMultipleDrivers' $true
     Set-Prop $lighthouse 'enable' $true
     Write-Ok 'Set steamvr.activateMultipleDrivers = true'
     Write-Ok 'Set driver_lighthouse.enable = true'
+
+    # The Frame's Steam Link driver (vrlink) streams hand tracking to SteamVR as
+    # left- and right-hand devices. Those hold the hand roles, so games ignore the
+    # Index controllers (tracked, but no model and no buttons). There's no menu
+    # switch on the Frame; this is "Enable Hand Tracking Passthrough" in SteamVR.
+    $vrlink = Get-Section $json 'driver_vrlink'
+    Set-Prop $vrlink 'enableHandTracking' $false
+    Write-Ok 'Set driver_vrlink.enableHandTracking = false (Frame hand tracking off in SteamVR, so the Index controllers get the hands)'
 
     # Space Calibrator's SteamVR driver ("01spacecalibrator"). SteamVR blocks
     # add-ons after a crash (safe mode), and they stay blocked until re-enabled;
@@ -166,6 +181,7 @@ if ($receivers -ge 2) {
 Write-Host ''
 Write-Host 'Next steps:' -ForegroundColor Cyan
 Write-Host '  1. Power the base stations and connect the Frame to SteamVR as normal.'
-Write-Host '  2. In SteamVR: Devices > Pair Controller, pair each Index controller to a dongle (once only).'
+Write-Host '  2. In SteamVR: Devices > Pair Controller, pair each Index controller to a receiver (once only).'
+Write-Host '     Switch the Frame controllers off, and switch the Index controllers on after SteamVR has started.'
 Write-Host '  3. Install "Space Calibrator" (free on Steam) and calibrate (see README).'
 Write-Host '  4. Run Check-IndexOnFrame.ps1 while SteamVR is running and send the report back.'

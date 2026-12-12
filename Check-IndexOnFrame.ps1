@@ -44,6 +44,9 @@ Section 'SteamVR processes'
 $procs = Get-Process -Name vrserver, vrmonitor, vrcompositor, vrdashboard, SpaceCalibrator* -ErrorAction SilentlyContinue
 if ($procs) { $procs | ForEach-Object { Add "running: $($_.Name)" } }
 else { Add 'SteamVR does not appear to be running. Start it (Frame connected, controllers on) and run this again for a useful report.' }
+if ($procs -and -not ($procs | Where-Object { $_.Name -like 'SpaceCalibrator*' })) {
+    Add 'WARNING: Space Calibrator is not running. Its calibration is only applied while it runs, so the Index controllers will appear far from your real hands. Open it, and set it as a startup overlay app in SteamVR.'
+}
 
 $steam = Get-SteamPath
 if (-not $steam) { Add 'Steam install not found.'; $steam = '' }

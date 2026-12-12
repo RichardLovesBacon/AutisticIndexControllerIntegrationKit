@@ -28,8 +28,9 @@ not when games run on the Frame itself.
 
 1. **Close SteamVR completely.**
 2. Double-click **`Setup.bat`**. It backs up `Steam\config\steamvr.vrsettings`,
-   enables multiple drivers and the Lighthouse driver, and checks for dongles.
-   Anything marked `[WARN]` or `[FAIL]` needs fixing first.
+   enables multiple drivers and the Lighthouse driver, turns off the Frame's
+   hand tracking in SteamVR (see below), and checks for receivers. Anything
+   marked `[WARN]` or `[FAIL]` needs fixing first.
 3. Start SteamVR with the Frame connected. The Frame should still be the
    headset. In SteamVR choose **Devices > Pair Controller** and pair each Index
    controller to a dongle (only needed once).
@@ -53,13 +54,31 @@ not when games run on the Frame itself.
    - If a tracker is fixed to the Frame, use **Continuous Calibration** with
      the headset as reference and the tracker as target. This fixes the drift
      that happens when the Frame recentres itself.
-5. Once calibrated, turn off the Frame's own controllers, so SteamVR uses the
-   Index ones for left and right hands. Calibration is saved and stays applied.
+5. Once calibrated, switch the Frame's own controllers off. Then switch the
+   Index controllers off and on again, so they connect after the Frame and take
+   the left- and right-hand roles. Calibration is saved and stays applied.
 6. With SteamVR still running, double-click **`Check.bat`**. It writes
    `IndexOnFrame-report-<date>.txt` in this folder. Send that file back.
 
 To undo the settings change, close SteamVR and double-click **`Revert.bat`**.
 The timestamped `.bak-` copies next to `steamvr.vrsettings` are full backups.
+
+### Why the Frame's hand tracking is turned off
+
+SteamVR gives games one left-hand and one right-hand device. The Frame's Steam
+Link driver streams its hand tracking to SteamVR as those two hand devices,
+even with the Frame controllers switched off, and it connects before the Index
+controllers do. The Index controllers are then tracked (an overlay attached to
+them follows them) but games don't show them or read their buttons.
+
+There's no switch for this on the Frame itself. It's a SteamVR setting:
+**Enable Hand Tracking Passthrough** (`driver_vrlink.enableHandTracking`).
+`Setup.bat` turns it off and `Revert.bat` turns it back on. To change it by
+hand: SteamVR **Settings**, turn on **Advanced Settings**, then look for
+**Enable Hand Tracking Passthrough** on the Steam Link page.
+
+While it's off, Frame hand tracking doesn't reach PC VR games. Run
+`Revert.bat` (SteamVR closed) to get it back.
 
 ### Testing with an Index headset as the receiver
 
@@ -117,6 +136,7 @@ Please note what happens for each:
 | Symptom | Likely cause |
 |---|---|
 | Index controllers never appear | Not enough dongles, or not paired. Check the report's "Watchman dongles" line. If you're using an Index headset as the receiver, check it has power and USB. |
+| Index controllers are tracked (overlays follow them) but don't appear in games and buttons do nothing | The Frame still holds the hand roles. Check `Setup.bat` was run with SteamVR closed (the report's `driver_vrlink.enableHandTracking` line should say `False`), Frame controllers are off, and the Index controllers were switched on after SteamVR started. |
 | "Headset display not found" error, or no image in the Frame, with an Index headset plugged in | SteamVR picked the Index as the main headset. Run `Check.bat` and send the report. |
 | SteamVR uses an Index/Vive headset mode and the Frame shows nothing | `forcedDriver` set to `lighthouse`. Setup removes it; run Setup again with SteamVR closed. |
 | Space Calibrator says "driver unavailable" | Its SteamVR driver didn't load. See [below](#space-calibrator-driver-unavailable). |

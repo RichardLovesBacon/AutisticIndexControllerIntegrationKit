@@ -57,6 +57,7 @@ if (Test-Path $settings) {
         Add "steamvr.forcedDriver            = $($json.steamvr.forcedDriver)"
         Add "steamvr.requireHmd              = $($json.steamvr.requireHmd)"
         Add "driver_lighthouse.enable        = $($json.driver_lighthouse.enable)"
+        Add "driver_vrlink.enableHandTracking = $($json.driver_vrlink.enableHandTracking)  (empty = default, on)"
         # Any other driver_* enable flags (shows which drivers are switched off)
         foreach ($p in $json.PSObject.Properties) {
             if ($p.Name -like 'driver_*') {

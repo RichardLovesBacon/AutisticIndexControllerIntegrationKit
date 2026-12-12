@@ -97,6 +97,40 @@ foreach ($d in ($driverDirs | Sort-Object -Unique)) {
     }
 }
 
+# --- Frame driver settings ---------------------------------------------------
+# Each driver's default.vrsettings lists every setting it understands, including
+# ones with no menu entry (e.g. a way to stop the Frame claiming the hand roles).
+$svrDrivers = Join-Path $steam 'steamapps\common\SteamVR\drivers'
+foreach ($drv in 'vrlink', 'frame_hmd', 'frame_controller') {
+    $root = Join-Path $svrDrivers $drv
+    Section "Driver '$drv' settings files"
+    if (-not (Test-Path $root)) { Add 'driver not installed'; continue }
+    $files = @(Get-ChildItem $root -Recurse -File -Include *.vrsettings -ErrorAction SilentlyContinue)
+    if ($files.Count -eq 0) { Add '(no .vrsettings files)' }
+    foreach ($f in $files) {
+        Add "--- $($f.FullName.Substring($root.Length + 1))"
+        Get-Content $f.FullName -ErrorAction SilentlyContinue | Select-Object -First 400 | ForEach-Object { Add (Clean $_) }
+    }
+    # Other config files that mention hands or hand tracking (names and matching lines only).
+    $hits = @(Get-ChildItem $root -Recurse -File -Include *.json -ErrorAction SilentlyContinue |
+        Select-String -Pattern 'hand_?tracking|handtracking|skeletal|hand_?emulat|"hand"' -ErrorAction SilentlyContinue |
+        Select-Object -First 60)
+    if ($hits.Count) {
+        Add '--- .json lines mentioning hand tracking (first 60)'
+        $hits | ForEach-Object { Add ("{0}:{1}: {2}" -f $_.Path.Substring($root.Length + 1), $_.LineNumber, $_.Line.Trim()) }
+    }
+}
+
+Section 'steamvr.vrsettings sections for the Frame / Steam Link'
+if ($json) {
+    foreach ($p in $json.PSObject.Properties) {
+        if ($p.Name -match 'vrlink|frame|steamlink|deckard') {
+            Add "[$($p.Name)]"
+            ($p.Value | ConvertTo-Json -Depth 8) -split "`n" | ForEach-Object { Add (Clean $_) }
+        }
+    }
+}
+
 # --- Logs -----------------------------------------------------------------
 $logDir = Join-Path $steam 'logs'
 $interesting = 'driver|Loaded server|Unable to load|lighthouse|watchman|TrackedDevice|Device .* (added|connected|activated)|HMD|controller|SpaceCal|universe|error|fail'

@@ -1,0 +1,115 @@
+<#
+.SYNOPSIS
+  Collects a diagnostics report for Index controllers + Steam Frame.
+
+.DESCRIPTION
+  Run while SteamVR is running with the Frame connected and the Index controllers on.
+  Writes IndexOnFrame-report-<time>.txt next to this script, to send back for review.
+  The report contains: relevant settings, Valve USB devices, which SteamVR drivers
+  loaded, tracked devices SteamVR saw, and errors/warnings from the SteamVR logs.
+  It does not include account names or Steam IDs (lines with them are filtered).
+#>
+$ErrorActionPreference = 'Continue'
+
+function Get-SteamPath {
+    foreach ($key in 'HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'HKLM:\SOFTWARE\Valve\Steam') {
+        $p = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+        if ($p) {
+            foreach ($name in 'SteamPath', 'InstallPath') {
+                $v = $p.$name
+                if ($v -and (Test-Path $v)) { return (Resolve-Path $v).Path }
+            }
+        }
+    }
+    $default = Join-Path ${env:ProgramFiles(x86)} 'Steam'
+    if (Test-Path $default) { return $default }
+    return $null
+}
+
+$lines = New-Object System.Collections.Generic.List[string]
+function Add([string]$s = '') { $lines.Add($s); Write-Host $s }
+function Section([string]$t) { Add ''; Add "==== $t ====" }
+
+# Drop lines that could identify the user (Steam IDs, account names, user paths).
+function Clean([string]$s) {
+    $s = $s -replace [regex]::Escape($env:USERNAME), '<user>'
+    $s = $s -replace '7656119\d{10}', '<steamid>'
+    return $s
+}
+
+Add "Index-on-Frame diagnostics  $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+Add "Windows: $([Environment]::OSVersion.VersionString)"
+
+Section 'SteamVR processes'
+$procs = Get-Process -Name vrserver, vrmonitor, vrcompositor, vrdashboard, SpaceCalibrator* -ErrorAction SilentlyContinue
+if ($procs) { $procs | ForEach-Object { Add "running: $($_.Name)" } }
+else { Add 'SteamVR does not appear to be running. Start it (Frame connected, controllers on) and run this again for a useful report.' }
+
+$steam = Get-SteamPath
+if (-not $steam) { Add 'Steam install not found.'; $steam = '' }
+
+Section 'steamvr.vrsettings (relevant keys)'
+$settings = Join-Path $steam 'config\steamvr.vrsettings'
+if (Test-Path $settings) {
+    try {
+        $json = [IO.File]::ReadAllText($settings) | ConvertFrom-Json
+        Add "steamvr.activateMultipleDrivers = $($json.steamvr.activateMultipleDrivers)"
+        Add "steamvr.forcedDriver            = $($json.steamvr.forcedDriver)"
+        Add "steamvr.requireHmd              = $($json.steamvr.requireHmd)"
+        Add "driver_lighthouse.enable        = $($json.driver_lighthouse.enable)"
+        # Any other driver_* enable flags (shows which drivers are switched off)
+        foreach ($p in $json.PSObject.Properties) {
+            if ($p.Name -like 'driver_*' -and $p.Value.PSObject.Properties.Name -contains 'enable') {
+                Add "$($p.Name).enable = $($p.Value.enable)"
+            }
+        }
+    } catch { Add "Could not parse settings: $($_.Exception.Message)" }
+} else { Add "Not found: $settings" }
+
+Section 'Valve USB devices (VID_28DE)'
+$valve = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -match 'VID_28DE' })
+if ($valve.Count -eq 0) { Add 'none' }
+$valve | Sort-Object InstanceId | ForEach-Object { Add "$($_.Status.ToString().PadRight(8)) $($_.FriendlyName)  [$($_.InstanceId -replace '\\[^\\]+$','')]" }
+$dongles = @($valve | Where-Object { $_.InstanceId -match '^USB\\VID_28DE&PID_2101\\' }).Count
+Add "Watchman dongles: $dongles (need 2 for two controllers without an Index headset)"
+
+Section 'Installed SteamVR drivers'
+$driverDirs = @()
+$vrPaths = Join-Path $env:LOCALAPPDATA 'openvr\openvrpaths.vrpath'
+if (Test-Path $vrPaths) {
+    try {
+        $vp = [IO.File]::ReadAllText($vrPaths) | ConvertFrom-Json
+        foreach ($rt in @($vp.runtime)) { $driverDirs += Join-Path $rt 'drivers' }
+        foreach ($ed in @($vp.external_drivers)) { if ($ed) { $driverDirs += $ed } }
+    } catch { }
+}
+$driverDirs += Join-Path $steam 'steamapps\common\SteamVR\drivers'
+foreach ($d in ($driverDirs | Sort-Object -Unique)) {
+    if (Test-Path $d) {
+        if ((Split-Path $d -Leaf) -eq 'drivers') {
+            Get-ChildItem $d -Directory | ForEach-Object { Add "  $($_.Name)" }
+        } else {
+            Add "  external: $(Clean $d)"
+        }
+    }
+}
+
+# --- Logs -----------------------------------------------------------------
+$logDir = Join-Path $steam 'logs'
+$interesting = 'driver|Loaded server|Unable to load|lighthouse|watchman|TrackedDevice|Device .* (added|connected|activated)|HMD|controller|SpaceCal|universe|error|fail'
+
+foreach ($log in 'vrserver.txt', 'vrmonitor.txt', 'driver_lighthouse.txt') {
+    $path = Join-Path $logDir $log
+    Section "logs\$log (filtered, last 200 matching lines)"
+    if (Test-Path $path) {
+        $all = @(Get-Content $path -ErrorAction SilentlyContinue)
+        $hits = @($all | Where-Object { $_ -match $interesting } | Select-Object -Last 200)
+        if ($hits.Count -eq 0) { Add '(no matching lines)' }
+        $hits | ForEach-Object { Add (Clean $_) }
+    } else { Add "not found: logs\$log" }
+}
+
+$outFile = Join-Path $PSScriptRoot "IndexOnFrame-report-$(Get-Date -Format 'yyyyMMdd-HHmmss').txt"
+[IO.File]::WriteAllLines($outFile, $lines)
+Write-Host ''
+Write-Host "Report saved: $outFile" -ForegroundColor Cyan

@@ -1,0 +1,147 @@
+<#
+.SYNOPSIS
+  Lets SteamVR run Index controllers (Lighthouse tracking) alongside a Steam Frame
+  streamed from this PC.
+
+.DESCRIPTION
+  - Finds the Steam install and its config\steamvr.vrsettings
+  - Backs the file up (timestamped)
+  - Sets steamvr.activateMultipleDrivers = true and driver_lighthouse.enable = true
+  - Warns about settings that would stop the Frame being used as the headset
+  - Checks for Valve USB devices (Watchman dongles for the controllers)
+
+  Run with -Revert to undo the settings change (keeps everything else).
+  SteamVR must be closed: it rewrites steamvr.vrsettings when it exits.
+#>
+[CmdletBinding()]
+param(
+    [switch]$Revert
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Write-Ok($m)   { Write-Host "[ OK ] $m" -ForegroundColor Green }
+function Write-Warn($m) { Write-Host "[WARN] $m" -ForegroundColor Yellow }
+function Write-Bad($m)  { Write-Host "[FAIL] $m" -ForegroundColor Red }
+
+function Get-SteamPath {
+    foreach ($key in 'HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'HKLM:\SOFTWARE\Valve\Steam') {
+        $p = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+        if ($p) {
+            foreach ($name in 'SteamPath', 'InstallPath') {
+                $v = $p.$name
+                if ($v -and (Test-Path $v)) { return (Resolve-Path $v).Path }
+            }
+        }
+    }
+    $default = Join-Path ${env:ProgramFiles(x86)} 'Steam'
+    if (Test-Path $default) { return $default }
+    return $null
+}
+
+# Ensure obj.<name> exists as an object and return it (PowerShell 5.1 safe).
+function Get-Section($obj, [string]$name) {
+    if (-not ($obj.PSObject.Properties.Name -contains $name)) {
+        $obj | Add-Member -MemberType NoteProperty -Name $name -Value ([pscustomobject]@{})
+    }
+    return $obj.$name
+}
+
+function Set-Prop($obj, [string]$name, $value) {
+    if ($obj.PSObject.Properties.Name -contains $name) { $obj.$name = $value }
+    else { $obj | Add-Member -MemberType NoteProperty -Name $name -Value $value }
+}
+
+function Remove-Prop($obj, [string]$name) {
+    if ($obj -and ($obj.PSObject.Properties.Name -contains $name)) { $obj.PSObject.Properties.Remove($name) }
+}
+
+# --- 1. SteamVR must not be running ---------------------------------------
+$running = Get-Process -Name vrserver, vrmonitor, vrcompositor -ErrorAction SilentlyContinue
+if ($running) {
+    Write-Bad "SteamVR is running ($($running.Name -join ', ')). Close SteamVR fully, then run this again."
+    exit 1
+}
+
+# --- 2. Locate settings ---------------------------------------------------
+$steam = Get-SteamPath
+if (-not $steam) { Write-Bad 'Could not find a Steam install.'; exit 1 }
+Write-Ok "Steam found at $steam"
+
+$cfgDir   = Join-Path $steam 'config'
+$settings = Join-Path $cfgDir 'steamvr.vrsettings'
+
+if (Test-Path $settings) {
+    $raw = [IO.File]::ReadAllText($settings)
+    try { $json = $raw | ConvertFrom-Json }
+    catch { Write-Bad "steamvr.vrsettings is not valid JSON: $($_.Exception.Message)"; exit 1 }
+    if (-not $json) { $json = [pscustomobject]@{} }
+
+    $backup = "$settings.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+    Copy-Item $settings $backup
+    Write-Ok "Backup saved: $backup"
+} else {
+    if ($Revert) { Write-Ok 'No steamvr.vrsettings found, nothing to revert.'; exit 0 }
+    Write-Warn 'steamvr.vrsettings not found (SteamVR never run?). Creating a new one.'
+    New-Item -ItemType Directory -Force -Path $cfgDir | Out-Null
+    $json = [pscustomobject]@{}
+}
+
+$steamvr    = Get-Section $json 'steamvr'
+$lighthouse = Get-Section $json 'driver_lighthouse'
+
+# --- 3. Apply or revert -----------------------------------------------------
+if ($Revert) {
+    Remove-Prop $steamvr 'activateMultipleDrivers'
+    Remove-Prop $lighthouse 'enable'
+    Write-Ok 'Removed activateMultipleDrivers and driver_lighthouse.enable (SteamVR defaults restored).'
+} else {
+    Set-Prop $steamvr 'activateMultipleDrivers' $true
+    Set-Prop $lighthouse 'enable' $true
+    Write-Ok 'Set steamvr.activateMultipleDrivers = true'
+    Write-Ok 'Set driver_lighthouse.enable = true'
+
+    # Settings that would make SteamVR use the wrong headset driver
+    $forced = $steamvr.forcedDriver
+    if ($forced) {
+        if ($forced -eq 'lighthouse') {
+            Write-Warn "steamvr.forcedDriver is 'lighthouse'. That forces an Index/Vive headset and the Frame will not be used. Removing it."
+            Remove-Prop $steamvr 'forcedDriver'
+        } else {
+            Write-Warn "steamvr.forcedDriver is '$forced'. Leaving it, but if the Frame isn't picked up as the headset, this is the first thing to check."
+        }
+    }
+    if ($steamvr.requireHmd -eq $false) {
+        Write-Warn 'steamvr.requireHmd is false. Fine for testing, but normally left at default.'
+    }
+}
+
+# Write back as UTF-8 without BOM (SteamVR's parser doesn't like a BOM)
+$out = $json | ConvertTo-Json -Depth 32
+[IO.File]::WriteAllText($settings, $out, (New-Object System.Text.UTF8Encoding($false)))
+Write-Ok "Wrote $settings"
+
+if ($Revert) { exit 0 }
+
+# --- 4. Hardware check ------------------------------------------------------
+# Valve's USB vendor ID is 28DE. Watchman dongles (one per controller when there's
+# no Index headset) show up as VID_28DE&PID_2101.
+$valve = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue |
+    Where-Object { $_.InstanceId -match 'VID_28DE' })
+# Each dongle is a composite device: count the parent node only (no &MI_xx interface suffix).
+$dongleCount = @($valve | Where-Object { $_.InstanceId -match '^USB\\VID_28DE&PID_2101\\' }).Count
+
+if ($dongleCount -ge 2) {
+    Write-Ok "Found $dongleCount Watchman dongle(s), enough for two controllers."
+} elseif ($dongleCount -eq 1) {
+    Write-Warn 'Found 1 Watchman dongle. Each Index controller needs its own dongle when there is no Index headset. You need 2.'
+} else {
+    Write-Warn 'No Watchman dongles found (USB VID_28DE PID_2101). Index controllers need their own USB dongles without an Index headset; plug in two (ideally on a USB extension, in view, away from the PC case).'
+}
+
+Write-Host ''
+Write-Host 'Next steps:' -ForegroundColor Cyan
+Write-Host '  1. Power the base stations and connect the Frame to SteamVR as normal.'
+Write-Host '  2. In SteamVR: Devices > Pair Controller, pair each Index controller to a dongle (once only).'
+Write-Host '  3. Install "Space Calibrator" (free on Steam) and calibrate (see README).'
+Write-Host '  4. Run Check-IndexOnFrame.ps1 while SteamVR is running and send the report back.'

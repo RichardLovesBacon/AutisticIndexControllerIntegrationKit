@@ -19,6 +19,8 @@ not when games run on the Frame itself.
 - **Two Watchman USB dongles**, one per controller. Without an Index headset
   there's nothing else for the controllers to connect to. Put them on a USB
   extension cable where they can see the controllers, not behind the PC.
+  For testing, an Index headset can stand in for the dongles: see
+  [Testing with an Index headset as the receiver](#testing-with-an-index-headset-as-the-receiver).
 - Recommended: a Vive Tracker (or a third dongle-paired device) fixed firmly to
   the Frame, for continuous calibration (see step 5)
 
@@ -49,6 +51,40 @@ not when games run on the Frame itself.
 To undo the settings change, close SteamVR and double-click **`Revert.bat`**.
 The timestamped `.bak-` copies next to `steamvr.vrsettings` are full backups.
 
+### Testing with an Index headset as the receiver
+
+The Index headset has two Watchman receivers built in, so it can stand in
+for the dongles while testing. It's only used as a receiver; nobody wears it.
+
+**Setup changes:**
+
+- Connect the Index headset's breakout box to **power and USB only**. Leave
+  the DisplayPort cable unplugged.
+- Place the headset in the play area with a clear view of where you'll stand,
+  for example on a shelf at head height. The receivers are short-range radios:
+  a headset behind the PC or under a desk makes the controllers drop out.
+- In step 2, `Setup.bat` will warn that it found 0 Watchman dongles. That's
+  expected here; carry on.
+- In step 3, skip pairing if the controllers were already used with this
+  Index. They're already paired to its receivers.
+
+**What might go wrong:** SteamVR will see two headsets, the Frame and the
+Index. If it picks the Index, you'll get a "headset display not found"
+style error, or no image in the Frame. If that happens:
+
+1. Run `Check.bat` straight away, before changing anything, and send the
+   report. It lists the installed SteamVR drivers, which shows the Frame
+   driver's name.
+2. That name lets the setup script tell SteamVR to always use the Frame as
+   the headset. Until the script is updated, there's no workaround to try.
+
+**Extra things to note in the checklist:**
+
+- [ ] Which headset SteamVR treated as the main one
+- [ ] Any SteamVR error pop-ups (a screenshot is ideal)
+- [ ] Whether the controllers stutter or drop out more when you're far from
+      the Index headset
+
 ### Test checklist
 
 Please note what happens for each:
@@ -70,7 +106,8 @@ Please note what happens for each:
 
 | Symptom | Likely cause |
 |---|---|
-| Index controllers never appear | Not enough dongles, or not paired. Check the report's "Watchman dongles" line. |
+| Index controllers never appear | Not enough dongles, or not paired. Check the report's "Watchman dongles" line. If you're using an Index headset as the receiver, check it has power and USB. |
+| "Headset display not found" error, or no image in the Frame, with an Index headset plugged in | SteamVR picked the Index as the main headset. Run `Check.bat` and send the report. |
 | SteamVR uses an Index/Vive headset mode and the Frame shows nothing | `forcedDriver` set to `lighthouse`. Setup removes it; run Setup again with SteamVR closed. |
 | Controllers appear but are floating far away or rotated | Not calibrated yet, or calibration was too short. Run Space Calibrator again with more movement. |
 | Hands line up, then slowly drift | Expected without continuous calibration. Fix a tracker to the Frame and use continuous mode. |

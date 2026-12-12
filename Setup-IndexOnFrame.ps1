@@ -101,6 +101,26 @@ if ($Revert) {
     Write-Ok 'Set steamvr.activateMultipleDrivers = true'
     Write-Ok 'Set driver_lighthouse.enable = true'
 
+    # Space Calibrator's SteamVR driver ("01spacecalibrator"). SteamVR blocks
+    # add-ons after a crash (safe mode), and they stay blocked until re-enabled;
+    # Space Calibrator then reports "driver unavailable".
+    $scNames = @($json.PSObject.Properties.Name | Where-Object { $_ -like 'driver_*spacecalibrator*' })
+    if ($scNames -notcontains 'driver_01spacecalibrator') { $scNames += 'driver_01spacecalibrator' }
+    foreach ($n in $scNames) {
+        $sc = Get-Section $json $n
+        if ($sc.blocked_by_safe_mode -eq $true) { Write-Warn "$n was blocked by SteamVR safe mode (after a crash). Unblocking." }
+        Set-Prop $sc 'enable' $true
+        Set-Prop $sc 'blocked_by_safe_mode' $false
+        Write-Ok "Set $n.enable = true (Space Calibrator driver)"
+    }
+
+    # Any other add-on SteamVR blocked after a crash is worth knowing about.
+    foreach ($p in $json.PSObject.Properties) {
+        if ($p.Name -like 'driver_*' -and $scNames -notcontains $p.Name -and $p.Value.blocked_by_safe_mode -eq $true) {
+            Write-Warn "SteamVR has blocked add-on '$($p.Name)' after a crash. Not changing it; re-enable it in SteamVR > Settings > Startup / Shutdown > Manage Add-ons if it's needed."
+        }
+    }
+
     # Settings that would make SteamVR use the wrong headset driver
     $forced = $steamvr.forcedDriver
     if ($forced) {

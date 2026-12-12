@@ -35,8 +35,10 @@ not when games run on the Frame itself.
    controller to a dongle (only needed once).
 4. Turn off the Frame's own controllers, so SteamVR uses the Index ones for
    left and right hands.
-5. Install **Space Calibrator** (free on Steam), then open it from the SteamVR
-   dashboard:
+5. Install **Space Calibrator** (free on Steam), then **restart SteamVR** so
+   its driver loads, and open it from the SteamVR dashboard. If it says
+   *"Space Calibrator driver unavailable"*, see
+   [Space Calibrator driver unavailable](#space-calibrator-driver-unavailable).
    - Reference space: the Frame (headset) or Frame controller
    - Target space: an Index controller
    - Hold the Frame controller and an Index controller together firmly in one
@@ -109,10 +111,31 @@ Please note what happens for each:
 | Index controllers never appear | Not enough dongles, or not paired. Check the report's "Watchman dongles" line. If you're using an Index headset as the receiver, check it has power and USB. |
 | "Headset display not found" error, or no image in the Frame, with an Index headset plugged in | SteamVR picked the Index as the main headset. Run `Check.bat` and send the report. |
 | SteamVR uses an Index/Vive headset mode and the Frame shows nothing | `forcedDriver` set to `lighthouse`. Setup removes it; run Setup again with SteamVR closed. |
+| Space Calibrator says "driver unavailable" | Its SteamVR driver didn't load. See [below](#space-calibrator-driver-unavailable). |
 | Controllers appear but are floating far away or rotated | Not calibrated yet, or calibration was too short. Run Space Calibrator again with more movement. |
 | Hands line up, then slowly drift | Expected without continuous calibration. Fix a tracker to the Frame and use continuous mode. |
 | Settings change doesn't stick | SteamVR was running during Setup. It overwrites the file on exit. |
 | Controllers lose tracking in parts of the room | Base station coverage. Check base station placement as you would for an Index. |
+
+### Space Calibrator driver unavailable
+
+Space Calibrator has two parts: the app you click in, and a SteamVR driver
+that does the actual moving of the controllers. This message means the app is
+running but the driver isn't loaded. Work down this list:
+
+1. **Restart SteamVR.** It only loads drivers when it starts, so a fresh
+   install of Space Calibrator needs a restart.
+2. **Check SteamVR hasn't blocked it.** After SteamVR crashes it restarts in
+   safe mode and blocks add-ons, and they stay blocked. In SteamVR open
+   **Settings > Startup / Shutdown > Manage Add-ons** (turn on **Advanced
+   Settings** if you can't see it) and switch **Space Calibrator** on. Then
+   restart SteamVR.
+3. **Or let the script do it:** close SteamVR and run `Setup.bat` again. It
+   switches the Space Calibrator driver on and clears the safe-mode block, and
+   warns about any other add-on SteamVR has blocked.
+4. **Still unavailable?** Start SteamVR, open Space Calibrator once, run
+   `Check.bat` and send the report. It lists the installed drivers and any
+   add-ons that are switched off or blocked.
 
 ## License
 

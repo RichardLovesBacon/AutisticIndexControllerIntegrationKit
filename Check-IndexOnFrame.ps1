@@ -73,7 +73,8 @@ $valve = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Obje
 if ($valve.Count -eq 0) { Add 'none' }
 $valve | Sort-Object InstanceId | ForEach-Object { Add "$($_.Status.ToString().PadRight(8)) $($_.FriendlyName)  [$($_.InstanceId -replace '\\[^\\]+$','')]" }
 $dongles = @($valve | Where-Object { $_.InstanceId -match '^USB\\VID_28DE&PID_2101\\' }).Count
-Add "Watchman dongles: $dongles (need 2 for two controllers without an Index headset)"
+$hmdRadios = @($valve | Where-Object { $_.InstanceId -match '^USB\\VID_28DE&PID_2102\\' }).Count
+Add "Watchman receivers: $($dongles + $hmdRadios) ($dongles USB dongle(s), $hmdRadios built into an Index headset); need 2 for two controllers"
 
 Section 'Installed SteamVR drivers'
 $driverDirs = @()

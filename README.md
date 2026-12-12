@@ -73,8 +73,8 @@ for the dongles while testing. It's only used as a receiver; nobody wears it.
 - Place the headset in the play area with a clear view of where you'll stand,
   for example on a shelf at head height. The receivers are short-range radios:
   a headset behind the PC or under a desk makes the controllers drop out.
-- In step 2, `Setup.bat` will warn that it found 0 Watchman dongles. That's
-  expected here; carry on.
+- In step 2, `Setup.bat` should report an Index headset with 2 built-in
+  receivers. If it finds none, check the headset has power and USB.
 - In step 3, skip pairing if the controllers were already used with this
   Index. They're already paired to its receivers.
 

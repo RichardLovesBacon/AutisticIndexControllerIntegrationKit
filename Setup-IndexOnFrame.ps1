@@ -144,19 +144,23 @@ Write-Ok "Wrote $settings"
 if ($Revert) { exit 0 }
 
 # --- 4. Hardware check ------------------------------------------------------
-# Valve's USB vendor ID is 28DE. Watchman dongles (one per controller when there's
-# no Index headset) show up as VID_28DE&PID_2101.
+# Valve's USB vendor ID is 28DE. Controllers connect through a Watchman receiver:
+# a USB dongle (PID_2101), or one of the two built into an Index headset (PID_2102).
+# Each is a composite device: count the parent node only (no &MI_xx interface suffix).
 $valve = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue |
     Where-Object { $_.InstanceId -match 'VID_28DE' })
-# Each dongle is a composite device: count the parent node only (no &MI_xx interface suffix).
 $dongleCount = @($valve | Where-Object { $_.InstanceId -match '^USB\\VID_28DE&PID_2101\\' }).Count
+$hmdRadioCount = @($valve | Where-Object { $_.InstanceId -match '^USB\\VID_28DE&PID_2102\\' }).Count
+$receivers = $dongleCount + $hmdRadioCount
 
-if ($dongleCount -ge 2) {
-    Write-Ok "Found $dongleCount Watchman dongle(s), enough for two controllers."
-} elseif ($dongleCount -eq 1) {
-    Write-Warn 'Found 1 Watchman dongle. Each Index controller needs its own dongle when there is no Index headset. You need 2.'
+if ($hmdRadioCount -gt 0) { Write-Ok "Found an Index headset with $hmdRadioCount built-in receiver(s)." }
+if ($dongleCount -gt 0)   { Write-Ok "Found $dongleCount Watchman USB dongle(s)." }
+if ($receivers -ge 2) {
+    Write-Ok "$receivers receivers in total, enough for two controllers."
+} elseif ($receivers -eq 1) {
+    Write-Warn 'Found 1 receiver. Each Index controller needs its own. You need 2.'
 } else {
-    Write-Warn 'No Watchman dongles found (USB VID_28DE PID_2101). Index controllers need their own USB dongles without an Index headset; plug in two (ideally on a USB extension, in view, away from the PC case).'
+    Write-Warn 'No receivers found for the Index controllers. Plug in two Watchman USB dongles (ideally on a USB extension, in view, away from the PC case), or an Index headset (power + USB) to use its built-in ones.'
 }
 
 Write-Host ''

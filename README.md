@@ -22,7 +22,7 @@ not when games run on the Frame itself.
   For testing, an Index headset can stand in for the dongles: see
   [Testing with an Index headset as the receiver](#testing-with-an-index-headset-as-the-receiver).
 - Recommended: a Vive Tracker (or a third dongle-paired device) fixed firmly to
-  the Frame, for continuous calibration (see step 5)
+  the Frame, for continuous calibration (see step 4)
 
 ### Steps
 
@@ -33,20 +33,28 @@ not when games run on the Frame itself.
 3. Start SteamVR with the Frame connected. The Frame should still be the
    headset. In SteamVR choose **Devices > Pair Controller** and pair each Index
    controller to a dongle (only needed once).
-4. Turn off the Frame's own controllers, so SteamVR uses the Index ones for
-   left and right hands.
-5. Install **Space Calibrator** (free on Steam), then **restart SteamVR** so
+4. Install **Space Calibrator** (free on Steam), then **restart SteamVR** so
    its driver loads, and open it from the SteamVR dashboard. If it says
    *"Space Calibrator driver unavailable"*, see
    [Space Calibrator driver unavailable](#space-calibrator-driver-unavailable).
-   - Reference space: the Frame (headset) or Frame controller
-   - Target space: an Index controller
-   - Hold the Frame controller and an Index controller together firmly in one
-     hand, click **Start Calibration**, and move them slowly in figure eights and
-     twists for the length of the calibration
+   Keep a **Frame controller switched on** for this step: it's what the Index
+   controller is matched against.
+   - Reference space: a **Frame controller** (the device tracked by the Frame)
+   - Target space: an **Index controller**
+   - Strap or tape the two together, or grip them together so they can't
+     shift against each other. Any slip during calibration ruins it.
+   - Hold them **in front of your face**, where the Frame's cameras can see
+     the Frame controller, and in view of the base stations.
+   - Click **Start Calibration** and, for the whole calibration, slowly
+     rotate them through every direction: tilt forward and back, roll left and
+     right, turn left and right, while also moving them around. Rotation
+     matters more than distance; just waving them in one plane fails.
+   - If it fails, see [Calibration fails](#calibration-fails).
    - If a tracker is fixed to the Frame, use **Continuous Calibration** with
      the headset as reference and the tracker as target. This fixes the drift
      that happens when the Frame recentres itself.
+5. Once calibrated, turn off the Frame's own controllers, so SteamVR uses the
+   Index ones for left and right hands. Calibration is saved and stays applied.
 6. With SteamVR still running, double-click **`Check.bat`**. It writes
    `IndexOnFrame-report-<date>.txt` in this folder. Send that file back.
 
@@ -112,7 +120,7 @@ Please note what happens for each:
 | "Headset display not found" error, or no image in the Frame, with an Index headset plugged in | SteamVR picked the Index as the main headset. Run `Check.bat` and send the report. |
 | SteamVR uses an Index/Vive headset mode and the Frame shows nothing | `forcedDriver` set to `lighthouse`. Setup removes it; run Setup again with SteamVR closed. |
 | Space Calibrator says "driver unavailable" | Its SteamVR driver didn't load. See [below](#space-calibrator-driver-unavailable). |
-| Controllers appear but are floating far away or rotated | Not calibrated yet, or calibration was too short. Run Space Calibrator again with more movement. |
+| Controllers appear but are floating far away or rotated | Not calibrated yet, or calibration was too short. Run Space Calibrator again with more rotation; see [Calibration fails](#calibration-fails). |
 | Hands line up, then slowly drift | Expected without continuous calibration. Fix a tracker to the Frame and use continuous mode. |
 | Settings change doesn't stick | SteamVR was running during Setup. It overwrites the file on exit. |
 | Controllers lose tracking in parts of the room | Base station coverage. Check base station placement as you would for an Index. |
@@ -136,6 +144,34 @@ running but the driver isn't loaded. Work down this list:
 4. **Still unavailable?** Start SteamVR, open Space Calibrator once, run
    `Check.bat` and send the report. It lists the installed drivers and any
    add-ons that are switched off or blocked.
+
+### Calibration fails
+
+Note any message Space Calibrator shows; it usually says what was missing.
+Then check, in this order:
+
+1. **Right devices picked.** Reference must be a device the Frame tracks (a
+   Frame controller); target must be an Index controller. If the lists only
+   show Index devices, or only Frame devices, SteamVR isn't running both
+   drivers: run `Check.bat` and send the report.
+2. **Both tracked the whole time.** In SteamVR's status window, the Frame
+   controller and the Index controller must both stay solid (not blinking or
+   greyed out) during calibration. The Frame controller loses tracking when
+   it's out of the Frame's camera view (behind you, at your hip, covered by
+   your hand); the Index controller loses it when your body blocks the base
+   stations. Stand facing the base stations, hands in front of your face.
+3. **Not slipping.** The two controllers must not move against each other.
+   Tape or strap them together if gripping isn't steady.
+4. **Enough rotation.** Calibration needs the pair turned through a wide
+   range of angles on all three axes, not just moved around. Slow, big
+   rotations: tilt, roll and turn, one after the other, for the full time.
+5. **Slower calibration speed.** In Space Calibrator's settings, set the
+   calibration speed to **Slow** (or **Very Slow**). It collects more samples,
+   which copes better with the Frame's tracking being a little noisy.
+6. **Try the headset as reference instead.** Set reference to the Frame
+   headset, hold the Index controller pressed firmly against the side of the
+   Frame, and do the same slow head rotations. Useful if the Frame controller
+   keeps dropping tracking.
 
 ## License
 

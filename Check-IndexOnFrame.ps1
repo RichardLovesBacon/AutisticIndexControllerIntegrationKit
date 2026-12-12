@@ -59,8 +59,10 @@ if (Test-Path $settings) {
         Add "driver_lighthouse.enable        = $($json.driver_lighthouse.enable)"
         # Any other driver_* enable flags (shows which drivers are switched off)
         foreach ($p in $json.PSObject.Properties) {
-            if ($p.Name -like 'driver_*' -and $p.Value.PSObject.Properties.Name -contains 'enable') {
-                Add "$($p.Name).enable = $($p.Value.enable)"
+            if ($p.Name -like 'driver_*') {
+                $names = $p.Value.PSObject.Properties.Name
+                if ($names -contains 'enable') { Add "$($p.Name).enable = $($p.Value.enable)" }
+                if ($names -contains 'blocked_by_safe_mode') { Add "$($p.Name).blocked_by_safe_mode = $($p.Value.blocked_by_safe_mode)" }
             }
         }
     } catch { Add "Could not parse settings: $($_.Exception.Message)" }

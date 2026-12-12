@@ -122,6 +122,33 @@ foreach ($drv in 'vrlink', 'frame_hmd', 'frame_controller') {
     }
 }
 
+# Input bindings: the Frame controller has one for the Steam client UI
+# (steam.client); the Index controller ("knuckles") may not, which drops its input there.
+Section 'Input bindings for the Steam client UI'
+$bindFiles = @(
+    (Join-Path $svrDrivers 'frame_controller\resources\input\steam_vrgamepad_bindings_frame_controller.json'),
+    (Join-Path $svrDrivers 'indexcontroller\resources\input\steam_vrgamepad_bindings_index_controller.json'),
+    (Join-Path $svrDrivers 'indexcontroller\resources\input\steam_vrgamepad_bindings_knuckles.json')
+)
+foreach ($b in $bindFiles) {
+    if (Test-Path $b) {
+        Add "--- $($b.Substring($svrDrivers.Length + 1))"
+        Get-Content $b -ErrorAction SilentlyContinue | Select-Object -First 300 | ForEach-Object { Add $_ }
+    } else { Add "--- not present: $($b.Substring($svrDrivers.Length + 1))" }
+}
+Add '--- indexcontroller input folder'
+Get-ChildItem (Join-Path $svrDrivers 'indexcontroller\resources\input') -File -ErrorAction SilentlyContinue | ForEach-Object { Add "  $($_.Name)" }
+# Per-app bindings the user picked or made in SteamVR (stored under Steam\config).
+foreach ($cfg in 'config\input', 'config\steamvr_input') {
+    $d = Join-Path $steam $cfg
+    if (Test-Path $d) {
+        Add "--- $cfg (files mentioning steam.client or knuckles)"
+        Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match 'steam\.client|knuckles|index' } |
+            Select-Object -First 40 | ForEach-Object { Add "  $($_.FullName.Substring($d.Length + 1))" }
+    }
+}
+
 Section 'steamvr.vrsettings sections for the Frame / Steam Link'
 if ($json) {
     foreach ($p in $json.PSObject.Properties) {

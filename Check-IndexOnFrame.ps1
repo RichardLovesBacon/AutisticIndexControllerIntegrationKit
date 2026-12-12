@@ -72,6 +72,12 @@ if (Test-Path $settings) {
     } catch { Add "Could not parse settings: $($_.Exception.Message)" }
 } else { Add "Not found: $settings" }
 
+Section 'Space Calibrator autolaunch (config\vrappconfig)'
+$appCfgDir = Join-Path $steam 'config\vrappconfig'
+$scCfg = @(Get-ChildItem $appCfgDir -File -Filter '*.vrappconfig' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'spacecalibrator|3368750' })
+if ($scCfg.Count -eq 0) { Add 'no Space Calibrator app config found' }
+foreach ($f in $scCfg) { Add "$($f.Name): $(([IO.File]::ReadAllText($f.FullName)) -replace '\s+', ' ')" }
+
 Section 'Valve USB devices (VID_28DE)'
 $valve = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -match 'VID_28DE' })
 if ($valve.Count -eq 0) { Add 'none' }

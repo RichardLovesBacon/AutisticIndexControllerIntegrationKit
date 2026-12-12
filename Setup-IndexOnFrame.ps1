@@ -156,6 +156,31 @@ $out = $json | ConvertTo-Json -Depth 32
 [IO.File]::WriteAllText($settings, $out, (New-Object System.Text.UTF8Encoding($false)))
 Write-Ok "Wrote $settings"
 
+# --- Start Space Calibrator with SteamVR -------------------------------------
+# Its calibration is only applied while it runs. The Steam version isn't listed
+# under SteamVR's "Choose Startup Overlay Apps", so set the per-app autolaunch
+# flag SteamVR keeps in config\vrappconfig\<app key>.vrappconfig directly.
+# steam.overlay.3368750 is the key SteamVR's logs use for the Steam version.
+$appCfgDir = Join-Path $cfgDir 'vrappconfig'
+$appCfgFiles = @(Join-Path $appCfgDir 'steam.overlay.3368750.vrappconfig')
+if (Test-Path $appCfgDir) {
+    $appCfgFiles += @(Get-ChildItem $appCfgDir -File -Filter '*.vrappconfig' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match 'spacecalibrator|3368750' } | ForEach-Object { $_.FullName })
+}
+foreach ($f in ($appCfgFiles | Sort-Object -Unique)) {
+    if ($Revert -and -not (Test-Path $f)) { continue }
+    $cfg = [pscustomobject]@{}
+    if (Test-Path $f) {
+        try { $cfg = [IO.File]::ReadAllText($f) | ConvertFrom-Json } catch { $cfg = [pscustomobject]@{} }
+        if (-not $cfg) { $cfg = [pscustomobject]@{} }
+    } else {
+        New-Item -ItemType Directory -Force -Path $appCfgDir | Out-Null
+    }
+    Set-Prop $cfg 'autolaunch' (-not $Revert)
+    [IO.File]::WriteAllText($f, ($cfg | ConvertTo-Json -Depth 8), (New-Object System.Text.UTF8Encoding($false)))
+    Write-Ok ("Space Calibrator autolaunch = {0} ({1})" -f (-not $Revert), (Split-Path $f -Leaf))
+}
+
 if ($Revert) { exit 0 }
 
 # --- 4. Hardware check ------------------------------------------------------

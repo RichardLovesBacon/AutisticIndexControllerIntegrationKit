@@ -58,9 +58,9 @@ not when games run on the Frame itself.
      it's running; without it the Index hands appear far away from your real
      hands. The Steam version of Space Calibrator isn't listed under SteamVR's
      *Choose Startup Overlay Apps*, so `Setup.bat` sets SteamVR's autolaunch
-     flag for it directly. If it still doesn't start with SteamVR, open it
-     yourself each session (from the Steam library or the SteamVR dashboard)
-     before playing.
+     flag for it directly (tested: it starts a couple of seconds after the
+     Frame connects). If it ever doesn't start, open it yourself (from the
+     Steam library or the SteamVR dashboard) before playing.
 5. Once calibrated, switch the Frame's own controllers off. Then switch the
    Index controllers off and on again, so they connect after the Frame and take
    the left- and right-hand roles. Calibration is saved and stays applied.
@@ -77,6 +77,7 @@ The timestamped `.bak-` copies next to `steamvr.vrsettings` are full backups.
 | | Result |
 |---|---|
 | Hands line up with real hands (Space Calibrator running) | Works, and stays lined up |
+| Space Calibrator starting with SteamVR (set by `Setup.bat`) | Works |
 | Triggers, A/B, thumbstick, trackpad, grip | Work in PC VR games |
 | Finger tracking | Works |
 | Haptics (vibration) | Works |

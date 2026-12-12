@@ -54,10 +54,13 @@ not when games run on the Frame itself.
    - If a tracker is fixed to the Frame, use **Continuous Calibration** with
      the headset as reference and the tracker as target. This fixes the drift
      that happens when the Frame recentres itself.
-   - **Make it start with SteamVR:** SteamVR **Settings > Startup / Shutdown >
-     Choose Startup Overlay Apps**, switch **Space Calibrator** on. Its
-     calibration is only applied while it's running; without it the Index
-     hands appear far away from your real hands.
+   - **Make it start with SteamVR.** Its calibration is only applied while
+     it's running; without it the Index hands appear far away from your real
+     hands. The Steam version of Space Calibrator isn't listed under SteamVR's
+     *Choose Startup Overlay Apps*, so `Setup.bat` sets SteamVR's autolaunch
+     flag for it directly. If it still doesn't start with SteamVR, open it
+     yourself each session (from the Steam library or the SteamVR dashboard)
+     before playing.
 5. Once calibrated, switch the Frame's own controllers off. Then switch the
    Index controllers off and on again, so they connect after the Frame and take
    the left- and right-hand roles. Calibration is saved and stays applied.
@@ -181,7 +184,7 @@ Please note what happens for each:
 | "Headset display not found" error, or no image in the Frame, with an Index headset plugged in | SteamVR picked the Index as the main headset. Run `Check.bat` and send the report. |
 | SteamVR uses an Index/Vive headset mode and the Frame shows nothing | `forcedDriver` set to `lighthouse`. Setup removes it; run Setup again with SteamVR closed. |
 | Space Calibrator says "driver unavailable" | Its SteamVR driver didn't load. See [below](#space-calibrator-driver-unavailable). |
-| Hands appear in games but far away from your real hands | Space Calibrator isn't running (the `Check.bat` report warns about this). Open it and set it as a startup overlay app. If it is running, the Frame's play area has changed since calibrating: recalibrate (step 4). |
+| Hands appear in games but far away from your real hands | Space Calibrator isn't running (the `Check.bat` report warns about this). Open it. To have it start with SteamVR, run `Setup.bat` (SteamVR closed). If it is running, the Frame's play area has changed since calibrating: recalibrate (step 4). |
 | Controllers appear but are floating far away or rotated | Not calibrated yet, or calibration was too short. Run Space Calibrator again with more rotation; see [Calibration fails](#calibration-fails). |
 | Hands line up, then slowly drift | Expected without continuous calibration. Fix a tracker to the Frame and use continuous mode. |
 | Settings change doesn't stick | SteamVR was running during Setup. It overwrites the file on exit. |

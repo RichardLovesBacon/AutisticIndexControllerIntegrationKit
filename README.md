@@ -69,13 +69,24 @@ The timestamped `.bak-` copies next to `steamvr.vrsettings` are full backups.
 
 ### What works where
 
-Tested so far: the Index controllers work as the hands in **PC VR games**
-(SteamVR Home, games launched from the PC), and in SteamVR's own menus and
-Test Controller. They don't work in the **Frame's own menus** (the Steam
-library and system menus you see in the headset): the Frame draws those itself
-with its own controllers, and they never see the Index controllers. To get
-around: launch games from the PC, or switch a Frame controller on to use the
-Frame's menus.
+**Tested on a Steam Frame** (Index headset used as the receiver):
+
+| | Result |
+|---|---|
+| Hands line up with real hands (Space Calibrator running) | Works, and stays lined up |
+| Triggers, A/B, thumbstick, trackpad, grip | Work in PC VR games |
+| Finger tracking | Works |
+| Haptics (vibration) | Works |
+| System button (small button below the trackpad) | **Does nothing** |
+| Index controllers in the Frame's own menus | **Not shown, no input** |
+
+The Index controllers work as the hands in **PC VR games** (SteamVR Home,
+games launched from the PC) and in SteamVR's Test Controller. The **Frame's
+own menus** (the Steam library and system menus you see in the headset) are
+drawn by the Frame itself with its own controllers, so they never see the
+Index controllers, and the Index system button has nothing to open. To get
+around: launch games from the PC, or switch a Frame controller on when you
+need the Frame's menus.
 
 ### Why the Frame's hand tracking is turned off
 

@@ -32,8 +32,8 @@ not when games run on the Frame itself.
    hand tracking in SteamVR (see below), and checks for receivers. Anything
    marked `[WARN]` or `[FAIL]` needs fixing first.
 3. Start SteamVR with the Frame connected. The Frame should still be the
-   headset. In SteamVR choose **Devices > Pair Controller** and pair each Index
-   controller to a dongle (only needed once).
+   headset. Pair each Index controller to a dongle (only needed once): see
+   [Pairing the Index controllers to the dongles](#pairing-the-index-controllers-to-the-dongles).
 4. Install **Space Calibrator** (free on Steam), then **restart SteamVR** so
    its driver loads, and open it from the SteamVR dashboard. If it says
    *"Space Calibrator driver unavailable"*, see
@@ -69,6 +69,46 @@ not when games run on the Frame itself.
 
 To undo the settings change, close SteamVR and double-click **`Revert.bat`**.
 The timestamped `.bak-` copies next to `steamvr.vrsettings` are full backups.
+
+### Pairing the Index controllers to the dongles
+
+Each dongle holds one controller, so you pair twice, one controller at a
+time. Pairing is saved on the dongle and controller, so it only needs doing
+once (or again if you move the controllers to other receivers).
+
+1. Plug both dongles in (on the extension cable or hub) and **unplug the
+   Index headset** if one is connected, so the controllers can't pair to it
+   instead.
+2. Start SteamVR with the Frame connected.
+3. Switch both Index controllers **off**: hold the system button (the small
+   button below the trackpad) until the light goes out.
+4. In the SteamVR window, open the menu (☰) and choose **Devices > Pair
+   Controller**, then pick the **Index controller** type if it asks.
+5. On the **first** controller, hold the **system button and the B button**
+   together until the light blinks **blue**. Keep it close to the dongles.
+6. Wait until SteamVR says it's paired and the light turns solid. The
+   controller's icon appears in the SteamVR window.
+7. Repeat steps 4 to 6 with the **second** controller. SteamVR uses the
+   other, free dongle.
+8. Check both controller icons show in the SteamVR window, and run
+   `Check.bat`: the report should show 2 Watchman dongles.
+
+The system button doesn't do anything in games on a Frame (see
+[What works where](#what-works-where)), but it still switches the controllers
+on and off and starts pairing, because that happens on the controller itself.
+
+**If pairing doesn't work:**
+
+| Problem | What to do |
+|---|---|
+| Light never blinks blue | Switch the controller fully off first (step 3), then hold both buttons again. Charge it if the light doesn't come on at all. |
+| SteamVR times out | Hold the controller close to the dongles and try again. Unplug and replug the dongle, or try a different USB port. |
+| Second controller won't pair | SteamVR found no free receiver. Check the report shows 2 dongles. If one is missing, plug it straight into the PC to rule out the hub or cable. |
+| Controllers connect to the Index headset instead | They're still paired to it. Unplug the headset and pair them again. |
+
+**Switching back to the Index headset as the receiver:** plug the headset in
+(power and USB), unplug the dongles, and pair both controllers again the same
+way. A controller is only paired to one receiver at a time.
 
 ### What works where
 
